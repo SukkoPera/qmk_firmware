@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Copyright (C) 2026 SukkoPera
- * 
+ *
  */
 
 #include <stdbool.h>
@@ -84,7 +84,7 @@ static void reset (void) {
 	gpio_set_pin_input_high(PIN_RESET);
 }
 
-static uint8_t saved_mods; 
+static uint8_t saved_mods;
 static uint16_t translated_key = KC_NO;
 static uint16_t translated_from = KC_NO;
 
