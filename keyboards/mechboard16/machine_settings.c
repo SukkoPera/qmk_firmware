@@ -16,6 +16,7 @@
 #include "common.h"
 #include "machine_settings.h"
 #include "pins.h"
+#include "softpwm.h"
 
 #include QMK_KEYBOARD_H
 
@@ -33,7 +34,7 @@ const struct machine_settings machinePalJiffyDos PROGMEM = {
     ACIA_NORMAL,
     DISABLED,
     1,
-    {0, 255, 0},
+    {180, 255, 0},
     false
 };
 
@@ -51,7 +52,7 @@ const struct machine_settings machinePalJiffyDosMidiHack PROGMEM = {
     ACIA_MIDIHACK,
     DISABLED,
     1,
-    {127, 255, 127},
+    {100, 255, 127},
     false
 };
 
@@ -107,9 +108,9 @@ static void machine_configuration_apply(const uint8_t newConfiguration) {
 
     gpio_write_pin (PIN_ROMSWITCH, newSettings.rom_slot == 0 ? 0 : 1);
 
-//		SoftPWMSet (PIN_LED_R, newSettings.color.r);
-//		SoftPWMSet (PIN_LED_G, newSettings.color.g);
-//		SoftPWMSet (PIN_LED_B, newSettings.color.b);
+	softpwm_set (PIN_LED_R, newSettings.color.r);
+	softpwm_set (PIN_LED_G, newSettings.color.g);
+	softpwm_set (PIN_LED_B, newSettings.color.b);
 
     if (newSettings.force_reset || newSettings.rom_slot != oldSettings.rom_slot) {
         while (timer_elapsed32(start) < RESET_LENGTH_MS)

@@ -8,6 +8,7 @@
 #include "clock_generator.h"
 #include "machine_settings.h"
 #include "pins.h"
+#include "softpwm.h"
 
 #include QMK_KEYBOARD_H
 
@@ -23,6 +24,9 @@ void keyboard_post_init_kb(void) {
 
     // Init clock generator
     clockgen_init();
+
+    // Init SoftPWM
+    softpwm_begin();
 
     // Set default machine configuration
     machine_configuration_init();
