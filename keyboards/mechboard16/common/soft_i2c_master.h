@@ -17,8 +17,10 @@
  * along with the Arduino DigitalIO Library.  If not, see
  * <http://www.gnu.org/licenses/>.
  */
+
 #ifndef SOFT_I2C_MASTER_H
 #define SOFT_I2C_MASTER_H
+
 /**
  * @file
  * @brief AVR Software I2C library
@@ -27,15 +29,51 @@
  * @details  Software Two Wire Interface library.
  * @{
  */
-#if defined(__AVR__) || defined(DOXYGEN)  // AVR only
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
-//#include <Arduino.h>
 #include <util/delay_basic.h>
-//#include "DigitalPin.h"
-#include "I2cConstants.h"
+
+/**
+ * @defgroup twoWire I2C constants
+ * @details  Two Wire Interface library.
+ * @{
+ */
+
+/** Option argument for transfer() of transferContinue() to continue a
+   an I2C operation. */
+static const uint8_t I2C_CONTINUE =  0;
+
+/** Option argument for transfer() of transferContinue() to end a
+    transfer with a STOP condition */
+static const uint8_t I2C_STOP      = 1;
+
+/** Option argument for transfer() of transferContinue() to end a
+    transfer with a repeated START condition */
+static const uint8_t I2C_REP_START = 2;
+
+/** Set I2C bus speed to 100 kHz. Used by TwiMaster class. */
+static const uint8_t I2C_100KHZ    = 0;
+
+/** Set I2C bus speed to 400 kHz. Used by TwiMaster class. */
+static const uint8_t I2C_400KHZ    = 1;
+
+/** Bit to OR with address for a read operation. */
+static const uint8_t I2C_READ = 1;
+
+/** Bit to OR with address for write operation. */
+static const uint8_t I2C_WRITE = 0;
+
+/** Disable internal pull-ups on SDA and SCL. Used by TwiMaster class. */
+static const uint8_t I2C_NO_PULLUPS = 0;
+
+/** Enable internal pull-ups on SDA and SCL. Used by TwiMaster class. */
+static const uint8_t I2C_INTERNAL_PULLUPS = 1;
+
+/** @} */
+
 //------------------------------------------------------------------------------
 // State codes.
 
@@ -59,106 +97,14 @@ static const uint8_t STATE_TX_ADDR_NACK = 5;
 /** Data byte transmitted, NACK received. */
 static const uint8_t STATE_TX_DATA_NACK = 6;
 
-#if 0
-//==============================================================================
-/**
- * @class I2cMasterBase
- * @brief Base class for FastI2cMaster, SoftI2cMaster
- */
-  I2cMasterBase() : _state(STATE_STOP) {}
-#endif
-
-#if 0
-  /** Read a byte
-   *
-   * @note This function should only be used by experts. Data should be
-   *       accessed by calling transfer() and transferContinue()
-   *
-   * @param[in] last send a NACK to terminate read if last is true else
-   *            send an ACK to continue the read.
-   *
-   * @return byte read from I2C bus
-   */
-  uint8_t i2c_read(uint8_t last);
-
-  /** Issue a start condition
-   *
-   * @note This function should only be used by experts. Data should be
-   *       accessed by calling transfer() and transferContinue()
-   */
-  void i2c_start(void);
-  /** Issue a stop condition.
-   *
-   * @note This function should only be used by experts. Data should be
-   *       accessed by calling transfer() and transferContinue()
-   */
-  void i2c_stop(void);
-#endif
-
-  bool i2c_transfer(uint8_t addressRW, void *buf, size_t nbyte);
-  bool i2c_transfer_opts(uint8_t addressRW, void *buf, size_t nbyte, uint8_t option);
-
-  bool i2c_transferContinue(void *buf, size_t nbyte);
-  bool i2c_transferContinue_opts(void *buf, size_t nbyte, uint8_t option);
-
-  /** Write a byte
-   *
-   * @note This function should only be used by experts. Data should be
-   *       accessed by calling transfer() and transferContinue()
-   *
-   * @param[in] data byte to write
-   * @return true for ACK or false for NACK */
-  //~ bool i2c_write(uint8_t data);
-
-
-//==============================================================================
-/**
- * @class SoftI2cMaster
- * @brief AVR Software I2C master class
- */
 void i2c_begin(void);
 
-#if 0
- private:
-  uint8_t _sclBit;
-  uint8_t _sdaBit;
-  volatile uint8_t* _sclDDR;
-  volatile uint8_t* _sdaDDR;
-  volatile uint8_t* _sdaInReg;
-  //----------------------------------------------------------------------------
-  bool readSda() {return *_sdaInReg & _sdaBit;}
-  //----------------------------------------------------------------------------
-  void sclDelay(uint8_t n) {_delay_loop_1(n);}
-  //----------------------------------------------------------------------------
-  void writeScl(bool value) {
-    uint8_t s = SREG;
-    noInterrupts();
-    if (value == LOW) {
-      // Pull scl low.
-      *_sclDDR |= _sclBit;
-    } else {
-      // Put scl in high Z  input mode.
-      *_sclDDR &= ~_sclBit;
-    }
-    SREG = s;
-  }
-  //----------------------------------------------------------------------------
-  void writeSda(bool value) {
-    uint8_t s = SREG;
-    noInterrupts();
-    if (value == LOW) {
-      // Pull sda low.
-      *_sdaDDR |= _sdaBit;
-    } else {
-      // Put sda in high Z input mode.
-      *_sdaDDR &= ~_sdaBit;
-    }
-    SREG = s;
-  }
-};
-#endif
+bool i2c_transfer(uint8_t addressRW, void *buf, size_t nbyte);
+bool i2c_transfer_opts(uint8_t addressRW, void *buf, size_t nbyte, uint8_t option);
 
-#endif  // __AVR__
+bool i2c_transferContinue(void *buf, size_t nbyte);
+bool i2c_transferContinue_opts(void *buf, size_t nbyte, uint8_t option);
+
 #endif  // SOFT_I2C_MASTER_H
 /** @} */
 

@@ -6,54 +6,38 @@
  */
 
 #include "max7221.h"
+#include "pins.h"
 #include "quantum.h"
 #include "led_matrix_drivers.h"
 
-#define MAX7221_SCK_PORT PORTF
-#define MAX7221_SCK_DDR  DDRF
-#define MAX7221_SCK_PIN  PF7
-
-#define MAX7221_MOSI_PORT PORTF
-#define MAX7221_MOSI_DDR  DDRF
-#define MAX7221_MOSI_PIN  PF6
-
-#define MAX7221_SS_PORT PORTF
-#define MAX7221_SS_DDR  DDRF
-#define MAX7221_SS_PIN  PF5
-
+static uint8_t ticks;
 static uint8_t led_buffer[64];
 
 static inline void sck_high(void) {
-    MAX7221_SCK_PORT |= (1 << MAX7221_SCK_PIN);
+	gpio_write_pin (PIN_SPI_SCK, 1);
 }
 
-static inline void sck_low(void)
-{
-    MAX7221_SCK_PORT &= ~(1 << MAX7221_SCK_PIN);
+static inline void sck_low(void) {
+    gpio_write_pin (PIN_SPI_SCK, 0);
 }
 
-static inline void mosi_high(void)
-{
-    MAX7221_MOSI_PORT |= (1 << MAX7221_MOSI_PIN);
+static inline void mosi_high(void) {
+    gpio_write_pin (PIN_SPI_MOSI, 1);
 }
 
-static inline void mosi_low(void)
-{
-    MAX7221_MOSI_PORT &= ~(1 << MAX7221_MOSI_PIN);
+static inline void mosi_low(void) {
+    gpio_write_pin (PIN_SPI_MOSI, 0);
 }
 
-static inline void ss_high(void)
-{
-    MAX7221_SS_PORT |= (1 << MAX7221_SS_PIN);
+static inline void ss_high(void) {
+    gpio_write_pin (PIN_SPI_SS, 1);
 }
 
-static inline void ss_low(void)
-{
-    MAX7221_SS_PORT &= ~(1 << MAX7221_SS_PIN);
+static inline void ss_low(void) {
+    gpio_write_pin (PIN_SPI_SS, 0);
 }
 
-static void max7221_write_byte(uint8_t data)
-{
+static void max7221_write_byte(uint8_t data) {
     for (uint8_t i = 0; i < 8; i++) {
         if (data & 0x80)
             mosi_high();
@@ -94,7 +78,7 @@ static void max7221_set_value_all(uint8_t value) {
     }
 }
 
-static void max7221_set_brightness(uint8_t value) {
+static void max7221_set_max_brightness(uint8_t value) {
     if (value > 15) {
         value = 15;
     }
@@ -108,11 +92,7 @@ static void max7221_set_brightness(uint8_t value) {
 ////    1 << 6, 1 << 5, 1 << 4, 1 << 3, 1 << 2, 1 << 1, 1 << 0, 1 << 7
 //};
 
-static void max7221_flush(void)
-{
-    uint16_t sum = 0;
-    uint8_t on = 0;
-
+static void max7221_flush(void) {
     for (uint8_t row = 0; row < 8; row++) {
         uint8_t data = 0;
 
@@ -122,27 +102,28 @@ static void max7221_flush(void)
 //            uint8_t effectiveCol = (col + 8 - 1) % 8;
 //            uint8_t v = led_buffer[effectiveRow * 8 + effectiveCol];
             uint8_t v = led_buffer[col * 8 + row];
-            sum += v;
-            if (v > 0) {
-                ++on;
-//                data |= seg_mask[col];
-                data |= 1 << ((6 - col + 8) % 8);
-            }
+            //~ if (v >= 240) {
+				//~ // Always on
+//~ //                data |= seg_mask[col];
+                //~ data |= 1 << ((6 - col + 8) % 8);
+            //~ } else {
+				uint8_t cnt = v / 4;		// => Range 0 .. 59, anything >= 240 means "always on"
+				if (ticks < cnt) {
+					data |= 1 << ((6 - col + 8) % 8);
+				}
         }
 
         max7221_write(row + 1, data);
     }
 
-    uint8_t avg = on ? sum / on : 0;     // media 0-255 su tutti i LED accesi
-//    uprintf ("sum = %u, on = %d, brightness = %d\n", sum, on, avg >> 4);
-    max7221_set_brightness(avg >> 4);    // scala 0-255 -> 0-15
+	// Increase tick counter
+	ticks = (ticks + 1) % 60;
 }
 
-static void max7221_init(void)
-{
-    MAX7221_SCK_DDR  |= (1 << MAX7221_SCK_PIN);
-    MAX7221_MOSI_DDR |= (1 << MAX7221_MOSI_PIN);
-    MAX7221_SS_DDR   |= (1 << MAX7221_SS_PIN);
+static void max7221_init(void) {
+	gpio_set_pin_output(PIN_SPI_SCK);
+	gpio_set_pin_output(PIN_SPI_MOSI);
+	gpio_set_pin_output(PIN_SPI_SS);
 
     sck_low();
     mosi_low();
@@ -153,6 +134,7 @@ static void max7221_init(void)
     max7221_write(0x09, 0x00);  // no decode
     max7221_write(0x0B, 0x07);  // scan digits 0..7
     //max7221_write(0x0A, 0x0C);  // intensity
+    max7221_set_max_brightness (12);
 
     for (uint8_t i = 1; i <= 8; i++) {
         max7221_write(i, 0x00); // clear digits
@@ -161,13 +143,15 @@ static void max7221_init(void)
     max7221_write(0x0C, 0x01);  // normal operation
 
     max7221_flush();
+    
+    ticks = 0;
 }
 
 const led_matrix_driver_t led_matrix_driver = {
-    .init         = max7221_init,
-    .set_value    = max7221_set_value,
+    .init          = max7221_init,
+    .set_value     = max7221_set_value,
     .set_value_all = max7221_set_value_all,
-    .flush        = max7221_flush,
+    .flush         = max7221_flush,
 };
 
 

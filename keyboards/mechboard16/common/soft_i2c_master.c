@@ -17,7 +17,7 @@
  * along with the Arduino DigitalIO Library.  If not, see
  * <http://www.gnu.org/licenses/>.
  */
-#if defined(__AVR__) || defined(DOXYGEN)  // AVR only
+
 /**
  * @file
  * @brief AVR Software I2C library
@@ -30,26 +30,13 @@
 #include <avr/interrupt.h>
 #include <avr/io.h>
 
+#include "pins.h"
 #include "soft_i2c_master.h"
-
-// Set pin numbers for your configuration.
-//const uint8_t SDA_PIN = 31;             // Pin 33
-//const uint8_t SCL_PIN = 13;             // Pin 32
 
 enum {
 	LOW = 0,
 	HIGH
 };
-
-// SDA = PE2, SCL = PC7
-static volatile uint8_t* _sdaDDR = &DDRE;
-static volatile uint8_t* _sdaInReg = &PINE;
-static volatile uint8_t* sdaOutReg = &PORTE;
-static const uint8_t _sdaBit = 1 << 2;
-
-static volatile uint8_t* _sclDDR = &DDRC;
-static volatile uint8_t* sclOutReg = &PORTC;
-static const uint8_t _sclBit = 1 << 7;
 
 static uint8_t _state;
 
@@ -59,7 +46,7 @@ void i2c_stop(void);
 bool i2c_write(uint8_t b);
 
 static bool readSda(void) {
-	return *_sdaInReg & _sdaBit;
+	return gpio_read_pin(PIN_SOFT_I2C_SDA);
 }
 
 static void sclDelay(uint8_t n) {
@@ -71,10 +58,10 @@ static void writeScl(bool value) {
 		cli();
 		if (value == LOW) {
 			// Pull scl low.
-			*_sclDDR |= _sclBit;
+			gpio_set_pin_output(PIN_SOFT_I2C_SCL);
 		} else {
 			// Put scl in high Z  input mode.
-			*_sclDDR &= ~_sclBit;
+			gpio_set_pin_input_high(PIN_SOFT_I2C_SCL);
 		}
 		SREG = s;
 }
@@ -84,10 +71,10 @@ static void writeSda(bool value) {
 		cli ();
 		if (value == LOW) {
 			// Pull sda low.
-			*_sdaDDR |= _sdaBit;
+			gpio_set_pin_output(PIN_SOFT_I2C_SDA);
 		} else {
 			// Put sda in high Z input mode.
-			*_sdaDDR &= ~_sdaBit;
+			gpio_set_pin_input_high(PIN_SOFT_I2C_SDA);
 		}
 		SREG = s;
 	}
@@ -184,28 +171,11 @@ bool i2c_transferContinue_opts(void *buf, size_t nbytes, uint8_t option) {
  * @param[in] sclPin The software SCL pin number.
  */
 void i2c_begin(void) {
-#if 0
-	uint8_t port;
-
-	// Get bit mask and address of scl registers.
-	_sclBit = digitalPinToBitMask(sclPin);
-	port = digitalPinToPort(sclPin);
-	_sclDDR = portModeRegister(port);
-	volatile uint8_t* sclOutReg = portOutputRegister(port);
-
-	// Get bit mask and address of sda registers.
-	_sdaBit = digitalPinToBitMask(sdaPin);
-	port = digitalPinToPort(sdaPin);
-	_sdaDDR = portModeRegister(port);
-	_sdaInReg = portInputRegister(port);
-	volatile uint8_t* sdaOutReg = portOutputRegister(port);
-#endif
-
 	// Clear PORT bit for scl and sda.
 	uint8_t s = SREG;
 	cli();
-	*sclOutReg &= ~_sclBit;
-	*sdaOutReg &= ~_sdaBit;
+	gpio_write_pin_low(PIN_SOFT_I2C_SCL);
+	gpio_write_pin_low(PIN_SOFT_I2C_SDA);
 	SREG = s;
 
 	// Set scl and sda high.
@@ -301,6 +271,6 @@ bool i2c_write(uint8_t data) {
 	writeSda(LOW);
 	return rtn == 0;
 }
-#endif  // __AVR__
+
 /** @} */
 
