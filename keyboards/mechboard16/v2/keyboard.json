@@ -7,7 +7,7 @@
 	"features": {
 		"bootmagic": true,
 		"extrakey": true,
-		"console": true,
+		"console": false,
 		"led_matrix": true,
 		"nkro": true
 	},
