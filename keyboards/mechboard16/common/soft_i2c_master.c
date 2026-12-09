@@ -54,30 +54,28 @@ static void sclDelay(uint8_t n) {
 }
 
 static void writeScl(bool value) {
-		uint8_t s = SREG;
-		cli();
-		if (value == LOW) {
-			// Pull scl low.
-			gpio_set_pin_output(PIN_SOFT_I2C_SCL);
-		} else {
-			// Put scl in high Z  input mode.
-			gpio_set_pin_input_high(PIN_SOFT_I2C_SCL);
-		}
-		SREG = s;
+	uint8_t s = SREG;
+	cli();
+	if (value == LOW) {
+		// Pull SCL low
+		gpio_set_pin_output(PIN_SOFT_I2C_SCL);
+	} else {
+		// Put SCL in high Z (i.e.: input mode), relying on external pullups
+		gpio_set_pin_input(PIN_SOFT_I2C_SCL);
+	}
+	SREG = s;
 }
 
 static void writeSda(bool value) {
-		uint8_t s = SREG;
-		cli ();
-		if (value == LOW) {
-			// Pull sda low.
-			gpio_set_pin_output(PIN_SOFT_I2C_SDA);
-		} else {
-			// Put sda in high Z input mode.
-			gpio_set_pin_input_high(PIN_SOFT_I2C_SDA);
-		}
-		SREG = s;
+	uint8_t s = SREG;
+	cli ();
+	if (value == LOW) {
+		gpio_set_pin_output(PIN_SOFT_I2C_SDA);
+	} else {
+		gpio_set_pin_input(PIN_SOFT_I2C_SDA);
 	}
+	SREG = s;
+}
 
 //------------------------------------------------------------------------------
 /**
